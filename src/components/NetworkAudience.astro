@@ -1,0 +1,48 @@
+<div class="network-audience" data-network-audience hidden>
+  <strong data-listener-count></strong>
+  <small>listeners</small>
+</div>
+
+<style>
+  .network-audience {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .35rem;
+    padding: .35rem .65rem;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: .65rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .network-audience[hidden] { display: none; }
+  small { opacity: .75; }
+</style>
+
+<script>
+  async function updateAudience() {
+    const counters = document.querySelectorAll<HTMLElement>("[data-network-audience]");
+    if (!counters.length) return;
+
+    try {
+      const response = await fetch("/api/network-audience", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return;
+      const { network_total: count } = await response.json();
+      if (!Number.isInteger(count) || count < 0) return;
+
+      for (const counter of counters) {
+        const label = counter.querySelector("[data-listener-count]");
+        if (!label) continue;
+        label.textContent = String(count);
+        counter.hidden = false;
+      }
+    } catch {
+      // Keep the last count when the audience API is temporarily unavailable.
+    }
+  }
+
+  document.addEventListener("astro:page-load", updateAudience);
+  void updateAudience();
+  window.setInterval(updateAudience, 30000);
+</script>
