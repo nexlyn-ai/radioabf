@@ -132,9 +132,9 @@ function getCoverUrl(program: Program | null | undefined): string {
   return imgId ? directusAsset(imgId) : "";
 }
 
-function buildArchiveUrl(date: string, hour: string, format: "aac" | "mp3"): string {
+function buildArchiveUrl(date: string, hour: string, format: "m4a" | "mp3"): string {
   const [y, m, d] = date.split("-");
-  const base = format === "aac" ? PIGE_BASE : LEGACY_PIGE_BASE;
+  const base = format === "m4a" ? PIGE_BASE : LEGACY_PIGE_BASE;
   return `${base}/archive/${y}/${m}/${d}/${hour}.${format}`;
 }
 
@@ -221,8 +221,8 @@ function findReplayDateForSlot(
   return shiftDate(nowParts.date, -daysBack);
 }
 
-async function fetchArchiveIndex(base: string): Promise<ArchiveIndex> {
-  const res = await fetch(`${base}/archive-index.json`, {
+async function fetchArchiveIndex(base: string, filename = "archive-index.json"): Promise<ArchiveIndex> {
+  const res = await fetch(`${base}/${filename}`, {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(5000),
   });
@@ -246,14 +246,14 @@ export const GET: APIRoute = async () => {
           fields
         )}&filter[status][_eq]=published&filter[program][status][_eq]=published&limit=500&sort=day_of_week,start_time`
       ),
-      Promise.allSettled([fetchArchiveIndex(PIGE_BASE), fetchArchiveIndex(LEGACY_PIGE_BASE)]),
+      Promise.allSettled([fetchArchiveIndex(PIGE_BASE, "archive-m4a-index.json"), fetchArchiveIndex(LEGACY_PIGE_BASE)]),
     ]);
 
-    const [aac, mp3] = archiveIndexes;
-    if (aac.status === "rejected" && mp3.status === "rejected") {
+    const [m4a, mp3] = archiveIndexes;
+    if (m4a.status === "rejected" && mp3.status === "rejected") {
       throw new Error("Unable to fetch either archive index");
     }
-    const aacIndex = aac.status === "fulfilled" ? aac.value : {};
+    const m4aIndex = m4a.status === "fulfilled" ? m4a.value : {};
     const mp3Index = mp3.status === "fulfilled" ? mp3.value : {};
     const rows = (directusResp?.data ?? []).filter(isAbfClubOccurrence);
     const nowParts = getParisNowParts();
@@ -270,7 +270,7 @@ export const GET: APIRoute = async () => {
       const replayDate = findReplayDateForSlot(dayKey, time, nowParts);
       if (!replayDate) continue;
 
-      const format = hasArchivedHour(aacIndex, replayDate, hour) ? "aac"
+      const format = hasArchivedHour(m4aIndex, replayDate, hour) ? "m4a"
         : hasArchivedHour(mp3Index, replayDate, hour) ? "mp3" : null;
       if (!format) continue;
 
