@@ -163,16 +163,31 @@ function cleanDeezerQueryPart(s: string) {
 }
 
 function extractNowPlaying(json: any): string {
-  const src = json?.icestats?.source;
-  const s = Array.isArray(src) ? src[0] : src;
+  const source = json?.icestats?.source;
+  const sources = Array.isArray(source) ? source : source ? [source] : [];
 
-  return (
-    (s?.title && String(s.title)) ||
-    (s?.yp_currently_playing &&
-      String(s.yp_currently_playing)) ||
-    (s?.streamtitle && String(s.streamtitle)) ||
-    ""
-  ).trim();
+  function mount(entry: any): string {
+    const url = entry?.mount || entry?.listenurl;
+    if (typeof url !== "string" || !url) return "";
+    try {
+      return new URL(url, "http://localhost").pathname;
+    } catch {
+      return "";
+    }
+  }
+
+  function title(entry: any): string {
+    return String(entry?.title || entry?.yp_currently_playing || entry?.streamtitle || "").trim();
+  }
+
+  for (const path of ["/abf2-hd.mp3", "/abf2-sd.mp3", "/abf2-low.aac"]) {
+    const track = title(sources.find((entry) => mount(entry) === path));
+    if (track) return track;
+  }
+
+  return sources.length === 1 && !sources[0]?.mount && !sources[0]?.listenurl
+    ? title(sources[0])
+    : "";
 }
 
 function toUTCms(v: any): number {
