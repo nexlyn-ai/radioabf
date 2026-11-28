@@ -41,7 +41,7 @@ type PodcastItem = {
 };
 
 const PIGE_BASE = "https://pige.radioabf.com";
-const PIGE_INDEX_URL = `${PIGE_BASE}/archive-index.json`;
+const LEGACY_PIGE_BASE = "https://stream.radioabf.com/podcasts-mp3";
 const PARIS_TZ = "Europe/Paris";
 
 function safeStr(v: unknown): string {
@@ -132,9 +132,15 @@ function getCoverUrl(program: Program | null | undefined): string {
   return imgId ? directusAsset(imgId) : "";
 }
 
-function buildArchiveUrl(date: string, hour: string): string {
+function buildArchiveUrl(date: string, hour: string, format: "aac" | "mp3"): string {
   const [y, m, d] = date.split("-");
-  return `${PIGE_BASE}/archive/${y}/${m}/${d}/${hour}.mp3`;
+  const base = format === "aac" ? PIGE_BASE : LEGACY_PIGE_BASE;
+  return `${base}/archive/${y}/${m}/${d}/${hour}.${format}`;
+}
+
+function hasArchivedHour(index: ArchiveIndex, date: string, hour: string): boolean {
+  const hours = index[date];
+  return Array.isArray(hours) && hours.some((value) => String(value).padStart(2, "0") === hour);
 }
 
 function formatDisplayDate(date: string): string {
@@ -215,9 +221,10 @@ function findReplayDateForSlot(
   return shiftDate(nowParts.date, -daysBack);
 }
 
-async function fetchArchiveIndex(): Promise<ArchiveIndex> {
-  const res = await fetch(PIGE_INDEX_URL, {
+async function fetchArchiveIndex(base: string): Promise<ArchiveIndex> {
+  const res = await fetch(`${base}/archive-index.json`, {
     headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(5000),
   });
 
   if (!res.ok) {
@@ -233,15 +240,21 @@ export const GET: APIRoute = async () => {
     const fields =
       "id,status,day_of_week,start_time,end_time,is_live,program.id,program.status,program.title,program.description,program.cover,program.hero";
 
-    const [directusResp, archiveIndex] = await Promise.all([
+    const [directusResp, archiveIndexes] = await Promise.all([
       directusGet<DirectusListResp<Occurrence>>(
         `/items/program_occurrences?fields=${encodeURIComponent(
           fields
         )}&filter[status][_eq]=published&filter[program][status][_eq]=published&limit=500&sort=day_of_week,start_time`
       ),
-      fetchArchiveIndex(),
+      Promise.allSettled([fetchArchiveIndex(PIGE_BASE), fetchArchiveIndex(LEGACY_PIGE_BASE)]),
     ]);
 
+    const [aac, mp3] = archiveIndexes;
+    if (aac.status === "rejected" && mp3.status === "rejected") {
+      throw new Error("Unable to fetch either archive index");
+    }
+    const aacIndex = aac.status === "fulfilled" ? aac.value : {};
+    const mp3Index = mp3.status === "fulfilled" ? mp3.value : {};
     const rows = (directusResp?.data ?? []).filter(isAbfClubOccurrence);
     const nowParts = getParisNowParts();
 
@@ -257,11 +270,9 @@ export const GET: APIRoute = async () => {
       const replayDate = findReplayDateForSlot(dayKey, time, nowParts);
       if (!replayDate) continue;
 
-      const availableHours = Array.isArray(archiveIndex[replayDate])
-        ? archiveIndex[replayDate].map((h) => String(h).padStart(2, "0"))
-        : [];
-
-      if (!availableHours.includes(hour)) continue;
+      const format = hasArchivedHour(aacIndex, replayDate, hour) ? "aac"
+        : hasArchivedHour(mp3Index, replayDate, hour) ? "mp3" : null;
+      if (!format) continue;
 
       const program = row.program || null;
       const title = safeStr(program?.title) || "ABF Club";
@@ -278,7 +289,7 @@ export const GET: APIRoute = async () => {
         title,
         description,
         cover,
-        stream_url: buildArchiveUrl(replayDate, hour),
+        stream_url: buildArchiveUrl(replayDate, hour, format),
         source: "pige",
       });
     }
