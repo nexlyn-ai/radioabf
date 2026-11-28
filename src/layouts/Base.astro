@@ -93,6 +93,20 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || "https://radioabf
       #yearSelect option{
         background:#050B14; color:#fff;
       }
+      /* ABF 2 stream dropdown colors */
+      html.abf2-theme #streamSelect,
+      html.abf2-theme #streamSelectMobile,
+      html.abf2-theme #fsStreamSelect{
+        background-color:#11070a !important;
+        color:#fff !important;
+        color-scheme:dark;
+      }
+      html.abf2-theme #streamSelect option,
+      html.abf2-theme #streamSelectMobile option,
+      html.abf2-theme #fsStreamSelect option{
+        background-color:#11070a !important;
+        color:#fff !important;
+      }
       /* Range thumb */
       input[type="range"]{ accent-color: #2FC2FF; }
       /* Canvas: évite certains glitches pendant transitions */
@@ -1090,6 +1104,8 @@ html.abf2-theme #dedicationSubmitBtn {
                   <option value="1">MP3 • 128 kbps</option>
                   <option value="2">AAC+ • 32 kbps</option>
                   <option value="3">FLAC • 728 kbps</option>
+                  <option value="4">HLS • Auto</option>
+                  <option value="5">HLS • Low Data</option>
                 </select>
 
                 <div id="playerControlsRow" class="md:mt-0 flex items-center gap-2 flex-none">
@@ -1205,6 +1221,8 @@ html.abf2-theme #dedicationSubmitBtn {
                   <option value="1">MP3 • 128 kbps</option>
                   <option value="2">AAC+ • 32 kbps</option>
                   <option value="3">FLAC • 728 kbps</option>
+                  <option value="4">HLS • Auto</option>
+                  <option value="5">HLS • Low Data</option>
                 </select>
               </div>
             </div>
@@ -1378,6 +1396,8 @@ html.abf2-theme #dedicationSubmitBtn {
                   <option value="1">MP3 • 128 kbps</option>
                   <option value="2">AAC+ • 32 kbps</option>
                   <option value="3">FLAC • 728 kbps</option>
+                  <option value="4">HLS • Auto</option>
+                  <option value="5">HLS • Low Data</option>
                 </select>
               </div>
 
@@ -1563,6 +1583,7 @@ html.abf2-theme #dedicationSubmitBtn {
       </div>
     </div>
 
+    <script is:inline src="/vendor/abf-hls.min.js"></script>
     <!-- ================= PLAYER LOGIC + VISUALIZER + TAB/FAVICON LIVE ================= -->
     <script is:inline data-astro-rerun>
       (() => {
@@ -1593,10 +1614,67 @@ html.abf2-theme #dedicationSubmitBtn {
           { url: "https://stream.radioabf.com/abf-sd.mp3" },
           { url: "https://stream.radioabf.com/abf-low.aac" },
           { url: "https://stream.radioabf.com/abf-uhd.flac" },
+          { url: "https://stream.radioabf.com/hls/abf.m3u8" },
+          { url: "https://stream.radioabf.com/hls/abf-low.m3u8" },
         ];
 
         S.audio = S.audio || new Audio();
         const audio = S.audio;
+
+        // Shared source handling: direct audio, podcasts and HLS.
+        S.abfSetAudioSource = function(url) {
+          const target = S.audio;
+          if (!target) return;
+
+          if (S.audioHls) {
+            S.audioHls.destroy();
+            S.audioHls = null;
+          }
+
+          target.__abfSourceUrl = url;
+
+          const isHls = /\.m3u8(?:$|[?#])/i.test(url);
+          const nativeHls = target.canPlayType(
+            "application/vnd.apple.mpegurl"
+          );
+
+          const useHlsJs = isHls && window.Hls &&
+            window.Hls.isSupported();
+
+          if (!isHls || (!useHlsJs && nativeHls)) {
+            target.src = url;
+            target.load();
+            return;
+          }
+
+          const Hls = window.Hls;
+          if (!Hls || !Hls.isSupported()) {
+            throw new Error("HLS playback is unavailable in this browser.");
+          }
+
+          target.removeAttribute("src");
+          target.load();
+
+          const hls = new Hls({
+            enableWorker: false,
+            lowLatencyMode: false
+          });
+          S.audioHls = hls;
+
+          hls.on(Hls.Events.ERROR, (_event, data) => {
+            if (!data.fatal || S.audioHls !== hls) return;
+            console.error("[ABF HLS]", data);
+            hls.destroy();
+            S.audioHls = null;
+            target.pause();
+            S.isStopped = true;
+            syncUI();
+          });
+
+          hls.loadSource(url);
+          hls.attachMedia(target);
+        };
+
 
         audio.playsinline = true;
 
@@ -1738,8 +1816,7 @@ html.abf2-theme #dedicationSubmitBtn {
             show
           };
 
-          audio.src = url;
-          audio.load();
+          S.abfSetAudioSource(url);
 
           setPlayerMeta({ artist, title, cover });
           syncUI();
@@ -1753,8 +1830,7 @@ html.abf2-theme #dedicationSubmitBtn {
           S.currentStreamIndex = safe;
           try { localStorage.setItem(LS_KEY, String(safe)); } catch {}
 
-          audio.src = S.streams[safe].url;
-          audio.load();
+          S.abfSetAudioSource(S.streams[safe].url);
           return safe;
         }
 
@@ -2620,7 +2696,11 @@ vctx.stroke();
               const hasSrc = !!audio.src;
 
               if (wasStopped || !hasSrc) {
-                audio.load();
+                if (S.mode === "live") {
+                  setLiveSource(S.currentStreamIndex ?? S.liveStreamIndex ?? 0);
+                } else {
+                  audio.load();
+                }
               }
 
               S.isStopped = false;
@@ -3534,7 +3614,7 @@ const onAstroNav = () => {
           const idx = Number(S?.currentStreamIndex ?? $("streamSelect")?.value ?? $("streamSelectMobile")?.value ?? 0);
           const url = S?.streams?.[idx]?.url;
           if (!url) throw new Error("Cast stream URL unavailable");
-          const type = /\.aac(?:$|[?#])/i.test(url) ? "audio/aac" : /\.flac(?:$|[?#])/i.test(url) ? "audio/flac" : "audio/mpeg";
+          const type = /\.m3u8(?:$|[?#])/i.test(url) ? "application/vnd.apple.mpegurl" : /\.aac(?:$|[?#])/i.test(url) ? "audio/aac" : /\.flac(?:$|[?#])/i.test(url) ? "audio/flac" : "audio/mpeg";
           return { url, type };
         }
 

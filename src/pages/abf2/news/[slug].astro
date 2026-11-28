@@ -95,7 +95,7 @@ const canonicalPath = `/abf2/news/${item.slug}`;
             <a href="/abf2/news" class="pillBack">← Back</a>
 
             <a
-              href={isABF2News ? "/abf2/news?cat=abf2" : isABFTVNews ? "/abf2/news?cat=abftv" : category === "music" ? "/abf2/news?cat=music" : "/news?cat=radio"}
+              href={isABF2News ? "/abf2/news?cat=abf2" : isABFTVNews ? "/abf2/news?cat=abftv" : category === "music" ? "/abf2/news?cat=music" : "/abf2/news?cat=radio"}
               class={`pillCat ${isABF2News ? "is-abf2" : isABFTVNews ? "is-abftv" : category === "music" ? "is-music" : "is-radio"}`}
             >
               {displayCategory}

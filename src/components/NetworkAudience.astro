@@ -1,0 +1,91 @@
+<div class="network-audience" aria-label="ABF Network live audience">
+  <span class="network-audience-label">
+    <span class="network-audience-dot"></span>
+    ABF NETWORK LIVE
+  </span>
+  <span class="network-audience-value">
+    <strong data-network-audience>—</strong>
+    <small>listeners</small>
+  </span>
+</div>
+
+<style>
+  .network-audience {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    width: 100%;
+    padding: 10px 14px;
+    margin-top: 10px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 12px;
+    background: rgba(255,255,255,.035);
+    color: #fff;
+  }
+
+  .network-audience-label,
+  .network-audience-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .network-audience-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .05em;
+  }
+
+  .network-audience-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+  }
+
+  .network-audience-value strong {
+    font-size: 18px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .network-audience-value small {
+    font-size: 11px;
+    color: #a1a1aa;
+  }
+</style>
+
+<script>
+  async function updateNetworkAudience() {
+    try {
+      const response = await fetch("/api/network-audience", {
+        cache: "no-store"
+      });
+
+      if (!response.ok) throw new Error("Audience unavailable");
+
+      const data = await response.json();
+      const total = data.network_total;
+
+      const value =
+        Number.isSafeInteger(total) && total >= 0
+          ? String(total)
+          : "—";
+
+      document.querySelectorAll("[data-network-audience]")
+        .forEach((element) => {
+          element.textContent = value;
+        });
+    } catch {
+      document.querySelectorAll("[data-network-audience]")
+        .forEach((element) => {
+          element.textContent = "—";
+        });
+    }
+  }
+
+  updateNetworkAudience();
+  setInterval(updateNetworkAudience, 30000);
+</script>

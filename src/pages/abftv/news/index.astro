@@ -21,9 +21,11 @@ const url = new URL(Astro.request.url);
 
 const selectedCatRaw = String(url.searchParams.get("cat") || "all").toLowerCase();
 const selectedCat =
-  selectedCatRaw === "abf2" || selectedCatRaw === "radio" || selectedCatRaw === "music" || selectedCatRaw === "abftv"
-    ? selectedCatRaw
-    : "all";
+  selectedCatRaw === "abf" || selectedCatRaw === "radio"
+    ? "radio"
+    : selectedCatRaw === "abf2" || selectedCatRaw === "music" || selectedCatRaw === "abftv"
+      ? selectedCatRaw
+      : "all";
 
 function linkWithCat(cat: "all" | "abf2" | "radio" | "music" | "abftv") {
   const u = new URL(Astro.request.url);
@@ -57,7 +59,9 @@ const fields = "id,status,title,slug,excerpt,cover,published_at,date_created,cat
 const categoryFilter =
   selectedCat === "all"
     ? ""
-    : `&filter[category][_eq]=${encodeURIComponent(selectedCat)}`;
+    : selectedCat === "radio"
+      ? `&filter[category][_in]=radio,abf`
+      : `&filter[category][_eq]=${encodeURIComponent(selectedCat)}`;
 
 const listQuery =
   `/items/news?fields=${encodeURIComponent(fields)}` +

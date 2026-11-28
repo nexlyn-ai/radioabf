@@ -1225,6 +1225,8 @@ const {
         { url: "https://stream.radioabf.com/abf-sd.mp3" },
         { url: "https://stream.radioabf.com/abf-low.aac" },
         { url: "https://stream.radioabf.com/abf-uhd.flac" },
+          { url: "https://stream.radioabf.com/hls/abf.m3u8" },
+          { url: "https://stream.radioabf.com/hls/abf-low.m3u8" },
       ];
 
       const ABF2_STREAMS = [
@@ -1232,6 +1234,8 @@ const {
         { url: "https://stream.radioabf.com/abf2-sd.mp3" },
         { url: "https://stream.radioabf.com/abf2-low.aac" },
         { url: "https://stream.radioabf.com/abf2-uhd.flac" },
+          { url: "https://stream.radioabf.com/hls/abf2.m3u8" },
+          { url: "https://stream.radioabf.com/hls/abf2-low.m3u8" },
       ];
 
       const state = window.__abf2HomeState = window.__abf2HomeState || {
@@ -1281,11 +1285,11 @@ const {
         if (!audio) return false;
 
         const src =
-          audio.currentSrc ||
+          audio.__abfSourceUrl || audio.currentSrc ||
           audio.src ||
           "";
 
-        return src.includes("/abf2-");
+        return /\/(?:hls\/)?abf2(?:-|\.m3u8)/i.test(src);
       };
 
       function getISOWeekId(d = new Date()) {
@@ -1868,19 +1872,14 @@ function restoreABFHeader() {
           getStreamIndex();
 
         const currentSrc =
-          S.audio.currentSrc ||
+          S.audio.__abfSourceUrl || S.audio.currentSrc ||
           S.audio.src ||
           "";
 
         if (
-          !currentSrc.includes(
-            "/abf2-"
-          )
+          !/\/(?:hls\/)?abf2(?:-|\.m3u8)/i.test(currentSrc)
         ) {
-          S.audio.src =
-            ABF2_STREAMS[index].url;
-
-          S.audio.load();
+          S.abfSetAudioSource(ABF2_STREAMS[index].url);
 
           S.mode =
             "live";
@@ -1941,10 +1940,7 @@ function restoreABFHeader() {
             audio
           )
         ) {
-          audio.src =
-            ABF2_STREAMS[index].url;
-
-          audio.load();
+          S.abfSetAudioSource(ABF2_STREAMS[index].url);
         }
 
         S.mode =
@@ -1987,10 +1983,7 @@ function restoreABFHeader() {
 
           setABFStreams();
 
-          S.audio.src =
-            RADIO_ABF_STREAMS[index].url;
-
-          S.audio.load();
+          S.abfSetAudioSource(RADIO_ABF_STREAMS[index].url);
 
           if (wasPlaying) {
             S.audio

@@ -51,6 +51,14 @@ const fmtDate = (iso?: string | null) => {
   return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit" });
 };
 
+const categoryRaw = String(item.category || "").trim().toLowerCase();
+const category = categoryRaw === "abf" ? "radio" : categoryRaw;
+const categoryLabel = category === "radio" ? "RADIO ABF"
+  : category === "abf2" ? "ABF 2"
+  : category === "abftv" ? "ABF TV"
+  : category === "music" ? "MUSIC"
+  : item.category;
+
 const dateLabel = fmtDate(item.published_at || item.date_created);
 
 const coverUrl = item.cover
@@ -86,8 +94,8 @@ const canonicalPath = `/news/${item.slug}`;
             <a href="/news" class="pillBack">← Back</a>
 
             {item.category ? (
-              <a href={`/news?cat=${item.category}`} class={`pillCat ${item.category}`}>
-                {item.category === "radio" ? "RADIO ABF" : item.category}
+              <a href={`/news?cat=${encodeURIComponent(category)}`} class={`pillCat ${category}`}>
+                {categoryLabel}
               </a>
             ) : null}
 

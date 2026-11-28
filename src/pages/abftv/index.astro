@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import ABFTVPlayer from "../../components/ABFTVPlayer.astro";
+import NetworkAudience from "../../components/NetworkAudience.astro";
 
 export const prerender = false;
 
@@ -46,6 +47,7 @@ const streamUrl =
           </span>
         </a>
       </div>
+      <NetworkAudience />
     </section>
 
     <section class="abftv-live">
@@ -168,7 +170,7 @@ const streamUrl =
   <style>
     .abftv-page {
       min-height: 100vh;
-      padding: 30px 20px 80px;
+      padding: 0 0 80px;
       color: white;
       background:
         radial-gradient(
@@ -192,13 +194,18 @@ const streamUrl =
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 22px;
-      margin-bottom: 32px;
-      padding: 20px 24px;
+      gap: 10px 20px;
+      margin-bottom: 20px;
+      padding: 14px 16px;
       border: 1px solid rgba(192, 132, 252, .32);
       border-radius: 20px;
       background: linear-gradient(135deg, rgba(88, 28, 135, .35), rgba(20, 10, 36, .95));
       box-shadow: 0 12px 40px rgba(0, 0, 0, .2);
+    }
+
+    .abftv-topbar > .network-audience {
+      flex: 0 0 100%;
+      margin-top: 0;
     }
 
     .abftv-topbar-brand {
@@ -209,8 +216,8 @@ const streamUrl =
     }
 
     .abftv-topbar-brand img {
-      width: 68px;
-      height: 68px;
+      width: 52px;
+      height: 52px;
       object-fit: contain;
       flex: none;
     }

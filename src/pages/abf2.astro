@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import NetworkAudience from "../components/NetworkAudience.astro";
 import { directusGet, directusAsset } from "../lib/directus";
 
 export const prerender = false;
@@ -31,7 +32,7 @@ try {
   const resp = await directusGet<NewsResp>(
     `/items/news?fields=${encodeURIComponent(fields)}` +
       `&filter[status][_eq]=published` +
-      `${publicationFilter}&sort=-date_created&limit=3`
+      `${publicationFilter}&sort=-date_created&limit=6`
   );
 
   latestNews = Array.isArray(resp?.data) ? resp.data : [];
@@ -99,6 +100,7 @@ const fmtDate = (iso?: string | null) => {
               </span>
             </a>
           </div>
+          <NetworkAudience />
         </div>
 
         <div class="abf2-main-grid">
@@ -106,10 +108,31 @@ const fmtDate = (iso?: string | null) => {
           <!-- NOW PLAYING -->
           <article class="abf2-card abf2-now-card">
             <div class="abf2-card-head">
-              <div>
-                <div class="abf2-kicker">Live now</div>
-                <h1>Now Playing</h1>
-              </div>
+              <h1 class="abf2-now-heading">
+                <span aria-hidden="true"></span>
+                Now Playing
+              </h1>
+              <style is:inline>
+                .abf2-now-card .abf2-now-heading{
+                  display:flex;
+                  align-items:center;
+                  gap:12px;
+                  margin:0;
+                  color:var(--abf2-red-soft);
+                  font-size:14px;
+                  font-weight:400;
+                  line-height:1.5;
+                  letter-spacing:.1em;
+                  text-transform:uppercase;
+                }
+                .abf2-now-heading > span{
+                  width:8px;
+                  height:8px;
+                  flex-shrink:0;
+                  border-radius:50%;
+                  background:var(--abf2-red);
+                }
+              </style>
 
               <span class="abf2-live-badge">
                 <span></span>
@@ -126,9 +149,27 @@ const fmtDate = (iso?: string | null) => {
               </div>
 
               <div class="abf2-now-copy">
+                <span id="abf2NowNewBadge" hidden>NEW</span>
+                <style is:inline>
+                  #abf2NowNewBadge{
+                    display:inline-flex;
+                    align-items:center;
+                    justify-content:center;
+                    margin-bottom:8px;
+                    padding:4px 10px;
+                    border:1px solid rgba(251,113,133,.3);
+                    border-radius:999px;
+                    background:rgba(244,63,94,.15);
+                    color:#ffe4e6;
+                    font-size:11px;
+                    font-weight:800;
+                    letter-spacing:.04em;
+                  }
+                  #abf2NowNewBadge[hidden]{display:none;}
+                </style>
                 <div id="abf2NowArtist" class="abf2-now-artist">—</div>
                 <div id="abf2NowTitle" class="abf2-now-title">—</div>
-                <div id="abf2NowTime" class="abf2-now-time">Live on ABF 2</div>
+
 
                 <div class="abf2-now-actions">
                   <button id="abf2NowVote" class="abf2-vote-btn" type="button">
@@ -584,21 +625,31 @@ const fmtDate = (iso?: string | null) => {
       padding: 40px 0;
     }
 
-    .abf2-section-top {
-      padding-top: 34px;
+    #abf2Home .abf2-section-top {
+      padding-top: 0;
+    }
+
+    #abf2Home .abf2-section-top > .abf2-shell {
+      width: 100%;
     }
 
     .abf2-topbar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 10px 20px;
       margin-bottom: 20px;
       padding: 14px 16px;
       border: 1px solid rgba(255,255,255,.07);
       border-radius: 18px;
       background: rgba(255,255,255,.025);
       backdrop-filter: blur(12px);
+    }
+
+    .abf2-topbar > .network-audience {
+      flex: 0 0 100%;
+      margin-top: 0;
     }
 
     .abf2-brand-mini {
@@ -2058,6 +2109,8 @@ const fmtDate = (iso?: string | null) => {
         { url: "https://stream.radioabf.com/abf-sd.mp3" },
         { url: "https://stream.radioabf.com/abf-low.aac" },
         { url: "https://stream.radioabf.com/abf-uhd.flac" },
+          { url: "https://stream.radioabf.com/hls/abf.m3u8" },
+          { url: "https://stream.radioabf.com/hls/abf-low.m3u8" },
       ];
 
       const ABF2_STREAMS = [
@@ -2065,6 +2118,8 @@ const fmtDate = (iso?: string | null) => {
         { url: "https://stream.radioabf.com/abf2-sd.mp3" },
         { url: "https://stream.radioabf.com/abf2-low.aac" },
         { url: "https://stream.radioabf.com/abf2-uhd.flac" },
+          { url: "https://stream.radioabf.com/hls/abf2.m3u8" },
+          { url: "https://stream.radioabf.com/hls/abf2-low.m3u8" },
       ];
 
       const state = window.__abf2HomeState = window.__abf2HomeState || {
@@ -2114,11 +2169,11 @@ const fmtDate = (iso?: string | null) => {
         if (!audio) return false;
 
         const src =
-          audio.currentSrc ||
+          audio.__abfSourceUrl || audio.currentSrc ||
           audio.src ||
           "";
 
-        return src.includes("/abf2-");
+        return /\/(?:hls\/)?abf2(?:-|\.m3u8)/i.test(src);
       };
 
       function getISOWeekId(d = new Date()) {
@@ -2797,15 +2852,14 @@ function restoreABFHeader() {
         const index = getStreamIndex();
 
         const currentSrc =
-          audio.currentSrc ||
+          audio.__abfSourceUrl || audio.currentSrc ||
           audio.src ||
           "";
 
-        if (!currentSrc.includes("/abf2-")) {
+        if (!/\/(?:hls\/)?abf2(?:-|\.m3u8)/i.test(currentSrc)) {
           const wasPlaying = !audio.paused;
 
-          audio.src = ABF2_STREAMS[index].url;
-          audio.load();
+          S.abfSetAudioSource(ABF2_STREAMS[index].url);
 
           S.mode = "live";
           S.liveStreamIndex = index;
@@ -2871,10 +2925,7 @@ function restoreABFHeader() {
             audio
           )
         ) {
-          audio.src =
-            ABF2_STREAMS[index].url;
-
-          audio.load();
+          S.abfSetAudioSource(ABF2_STREAMS[index].url);
         }
 
         S.mode =
@@ -2917,10 +2968,7 @@ function restoreABFHeader() {
 
           setABFStreams();
 
-          S.audio.src =
-            RADIO_ABF_STREAMS[index].url;
-
-          S.audio.load();
+          S.abfSetAudioSource(RADIO_ABF_STREAMS[index].url);
 
           if (wasPlaying) {
             S.audio
@@ -3186,6 +3234,11 @@ function restoreABFHeader() {
       }
 
       function renderNow(data, top) {
+        const newBadge = document.getElementById("abf2NowNewBadge");
+        if (newBadge) {
+          newBadge.hidden = data?.now?.is_new !== true;
+        }
+
         const now =
           data?.now ||
           null;
@@ -3200,10 +3253,7 @@ function restoreABFHeader() {
             "#abf2NowTitle"
           );
 
-        const timeEl =
-          document.querySelector(
-            "#abf2NowTime"
-          );
+
 
         const countEl =
           document.querySelector(
@@ -3251,10 +3301,7 @@ function restoreABFHeader() {
           ) ||
           "—";
 
-        if (timeEl) {
-  timeEl.textContent =
-    "Live on ABF 2";
-}
+
 
         setImage(
           img,
@@ -3290,6 +3337,12 @@ function restoreABFHeader() {
           voteBtn.disabled =
             !valid ||
             voteBtn.dataset.votedKey === currentVoteKey;
+
+          voteBtn.title = !valid
+            ? "No track available"
+            : voteBtn.dataset.votedKey === currentVoteKey
+              ? "Already voted today"
+              : "Vote";
 
           voteBtn.dataset.artist =
             track.artist ||
@@ -3731,6 +3784,11 @@ renderLastPlayed(
               }
             }
             btn.disabled = !btn.dataset.artist && !btn.dataset.title || btn.dataset.votedKey === trackKey(btn.dataset.artist, btn.dataset.title);
+            btn.title = !btn.dataset.artist && !btn.dataset.title
+              ? "No track available"
+              : btn.dataset.votedKey === trackKey(btn.dataset.artist, btn.dataset.title)
+                ? "Already voted today"
+                : "Vote";
           }
         );
       }

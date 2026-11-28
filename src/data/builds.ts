@@ -1,5 +1,15 @@
 export const BUILDS = [
   {
+    v: "5.1.1",
+    d: "Nov 07, 2026",
+    t: "Homepage refinements for Radio ABF and ABF 2. Both homepages now display the six latest news articles. Radio ABF's Last played section has been redesigned with six tracks in a responsive grid, using three columns on desktop and compact rows on mobile, with cover artwork and clearer artist and title presentation. NEW badges have been added to Radio ABF's Last played tracks and to the Now Playing sections on both stations, using the existing track novelty status supplied by the API. Added a cyan LIVE badge to Radio ABF's Now Playing section and vote button tooltips on ABF 2 to indicate when a track has already been voted for today. Refined the alignment, spacing and sizing of the upper network cards across Radio ABF, ABF 2 and ABF TV while preserving each outlet's distinct colors, backgrounds and homepage presentation. Added HLS Auto and HLS Low Data options to the Radio ABF and ABF 2 players across desktop, mobile and fullscreen selectors. Integrated HLS playback through locally hosted hls.js with native playback fallback, and updated source handling to preserve the correct station when switching streams or navigating between websites. Direct Icecast streams remain listed first, with existing default selections preserved."
+  },
+  {
+    v: "5.0.1",
+    d: "Nov 02, 2026",
+    t: "Minor fixes and consistency improvements across the ABF Network. Corrected track title encoding issues affecting ABF 2 metadata display. Unified news category navigation across Radio ABF, ABF 2 and ABF TV with consistent All, Radio ABF, ABF 2, ABF TV and Music filters. Restored compatibility between legacy radio and current abf categories for accurate article listings, counts and pagination. Corrected article category badges and links to keep news navigation within each media website. Expanded the build history to document the initial beta testing phases and official launch."
+  },
+  {
     v: "4.2.1",
     d: "Sep 23, 2026",
     t: "Mobile interface refinements and visual consistency improvements across the ABF Network. Improved responsive layouts on ABF Network and Radio ABF, including mobile navigation, footer presentation and Now Playing content. Refined station-specific interface colors to provide a more consistent visual identity across Radio ABF, ABF 2 and ABF TV. Build information has also been centralized across the network, ensuring Radio ABF, ABF 2, ABF TV and ABF Network automatically share the same version history and current build number."
@@ -187,6 +197,16 @@ export const BUILDS = [
           {
             v: "3.0.0",
             d: "Feb 08, 2026",
-            t: "Major redesign: new ABF UI system (modern cards, gradients, spacing), persistent pinned player architecture foundations, refreshed layout/navigation, and the first Home structure (Now Playing hero, Last Played carousel, schedule preview)."
+            t: "Official Radio ABF launch following the beta testing phases. Major redesign: new ABF UI system (modern cards, gradients, spacing), persistent pinned player architecture foundations, refreshed layout/navigation, and the first Home structure (Now Playing hero, Last Played carousel, schedule preview)."
+          },
+          {
+            v: "2.0.0",
+            d: "Jan 03, 2026",
+            t: "Second Radio ABF beta testing phase: broadcasting services moved to Streamradio. The provider's website solution was evaluated but not retained. Radio ABF remained in beta testing until its official launch with version 3.0.0."
+          },
+          {
+            v: "1.0.0",
+            d: "Nov 11, 2025",
+            t: "Initial Radio ABF beta testing phase using RadioKing for audio broadcasting and website hosting. This combined solution was not retained."
           }
         ];
