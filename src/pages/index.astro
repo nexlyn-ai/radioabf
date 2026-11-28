@@ -1,4 +1,5 @@
 ---
+import NetworkAudience from "../components/NetworkAudience.astro";
 import Base from "../layouts/Base.astro";
 import { directusGet, directusAsset } from "../lib/directus";
 
@@ -30,7 +31,7 @@ const publicationFilter =
 let latestNews: NewsItem[] = [];
 try {
   const resp = await directusGet<DirectusResp>(
-    `/items/news?fields=${encodeURIComponent(fields)}&filter[status][_eq]=published${publicationFilter}&sort=-date_created&limit=3`
+    `/items/news?fields=${encodeURIComponent(fields)}&filter[status][_eq]=published${publicationFilter}&sort=-date_created&limit=6`
   );
   latestNews = resp?.data ?? [];
 } catch {
@@ -180,6 +181,7 @@ try {
     </div>
 
     <div class="abf-network-top-actions">
+      <NetworkAudience />
       <button id="abfNetworkOnAir" type="button" class="abf-network-onair" aria-label="Listen to Radio ABF live">
         <span class="abf-network-live-dot"></span>
         <span id="abfNetworkOnAirLabel">LISTEN LIVE</span>

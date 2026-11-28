@@ -1,4 +1,5 @@
 ---
+import NetworkAudience from "../components/NetworkAudience.astro";
 import Base from "../layouts/Base.astro";
 import { directusGet, directusAsset } from "../lib/directus";
 
@@ -31,7 +32,7 @@ try {
   const resp = await directusGet<NewsResp>(
     `/items/news?fields=${encodeURIComponent(fields)}` +
       `&filter[status][_eq]=published` +
-      `${publicationFilter}&sort=-date_created&limit=3`
+      `${publicationFilter}&sort=-date_created&limit=6`
   );
 
   latestNews = Array.isArray(resp?.data) ? resp.data : [];
@@ -78,6 +79,7 @@ const fmtDate = (iso?: string | null) => {
           </div>
 
           <div class="abf2-top-actions">
+            <NetworkAudience />
             <button id="abf2ListenLive" class="abf2-primary-btn" type="button">
               <span class="abf2-live-dot"></span>
               <span>Listen Live</span>
@@ -3287,9 +3289,9 @@ function restoreABFHeader() {
           const currentVoteKey =
             trackKey(track.artist, track.title);
 
-          voteBtn.disabled =
-            !valid ||
-            voteBtn.dataset.votedKey === currentVoteKey;
+          const alreadyVoted = voteBtn.dataset.votedKey === currentVoteKey;
+          voteBtn.disabled = !valid || alreadyVoted;
+          voteBtn.title = alreadyVoted ? "Already voted today" : "Vote";
 
           voteBtn.dataset.artist =
             track.artist ||

@@ -19,7 +19,7 @@ type DirectusListResp = { data: NewsItem[] };
 
 const url = new URL(Astro.request.url);
 
-const selectedCatRaw = String(url.searchParams.get("cat") || "all").toLowerCase();
+const selectedCatRaw = String(url.searchParams.get("cat") || "all").toLowerCase().replace(/^abf$/, "radio");
 const selectedCat =
   selectedCatRaw === "abf2" || selectedCatRaw === "radio" || selectedCatRaw === "music" || selectedCatRaw === "abftv"
     ? selectedCatRaw
@@ -57,7 +57,7 @@ const fields = "id,status,title,slug,excerpt,cover,published_at,date_created,cat
 const categoryFilter =
   selectedCat === "all"
     ? ""
-    : `&filter[category][_eq]=${encodeURIComponent(selectedCat)}`;
+    : (selectedCat === "radio" ? "&filter[category][_in]=radio,abf" : `&filter[category][_eq]=${encodeURIComponent(selectedCat)}`);
 
 const listQuery =
   `/items/news?fields=${encodeURIComponent(fields)}` +
